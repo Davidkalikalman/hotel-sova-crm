@@ -1,0 +1,30 @@
+# ── Real guest email data (privacy) ──────────────────────────
+*.mbox
+megaubytovanie/
+
+# ── Environment / secrets ─────────────────────────────────────
+.env
+*.env
+!.env.example
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# ── Claude Code / browser automation ─────────────────────────
+.claude/
+.playwright-mcp/
+
+# ── IDE ───────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+
+# ── OS ────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db

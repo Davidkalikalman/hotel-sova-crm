@@ -1,0 +1,144 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: krayin_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_DATABASE:-krayin}
+      MYSQL_USER: ${DB_USERNAME:-krayin}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-krayin123}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - krayin_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # PHP-FPM & Krayin Application
+  krayin:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: krayin_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+    environment:
+      - DB_CONNECTION=mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-krayin}
+      - DB_USERNAME=${DB_USERNAME:-krayin}
+      - DB_PASSWORD=${DB_PASSWORD:-krayin123}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - krayin_network
+
+  # Nginx Web Server
+  nginx:
+    image: nginx:alpine
+    container_name: krayin_nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - krayin
+    networks:
+      - krayin_network
+
+  # Queue worker — processes jobs (email sync, campaigns, etc.)
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: krayin_queue
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan queue:work --sleep=3 --tries=3 --timeout=90
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - krayin_network
+
+  # Cron — runs Laravel scheduler every minute (IMAP sync every 5 min)
+  cron:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: krayin_cron
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: sh -c "while true; do php artisan schedule:run >> /dev/null 2>&1; sleep 60; done"
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - krayin_network
+
+  # AI Draft Service — generates reply drafts via Claude API
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: krayin_ai
+    restart: unless-stopped
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-krayin}
+      - DB_USERNAME=${DB_USERNAME:-krayin}
+      - DB_PASSWORD=${DB_PASSWORD:-krayin123}
+      - KRAYIN_ADMIN_USER_ID=1
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - krayin_network
+    # NOT exposed externally – only reachable inside Docker network
+    # (Krayin webhook calls http://ai-service:5000/draft)
+
+  # PHPMyAdmin (Optional - for database management)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: krayin_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on:
+      - mysql
+    networks:
+      - krayin_network
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  krayin_network:
+    driver: bridge

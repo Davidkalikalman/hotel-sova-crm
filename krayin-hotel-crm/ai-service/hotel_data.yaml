@@ -1,0 +1,93 @@
+# ============================================================
+#  Hotel Sova – Pricing & Availability Config
+#  Update this file whenever prices change or rooms sell out.
+#  The AI reads this file before drafting every response.
+# ============================================================
+
+hotel:
+  name: "Hotel Sova"
+  signature: "S pozdravom,\n\nHotel Sova"
+  phone: ""          # optional – shown in footer if set
+  email: ""          # optional
+  website: ""        # optional
+  location: "Slovakia"
+
+# ─── ROOMS ──────────────────────────────────────────────────
+rooms:
+
+  dvojlôžková:
+    name_sk: "2-lôžková izba"
+    name_en: "Double room"
+    capacity: 2
+    price_per_night: 85          # EUR
+    available: true              # set to false when fully booked
+    notes: ""                    # e.g. "posledná voľná izba"
+
+  trojlôžková:
+    name_sk: "3-lôžková izba"
+    name_en: "Triple room"
+    capacity: 3
+    price_per_night: 110
+    available: true
+    notes: ""
+
+  štvorldžková:
+    name_sk: "4-lôžková izba"
+    name_en: "Quad room"
+    capacity: 4
+    price_per_night: 135
+    available: true
+    notes: ""
+
+# ─── MULTI-NIGHT PACKAGES ───────────────────────────────────
+# Prices per room for the whole stay (not per night)
+packages:
+  dvojlôžková:
+    "2 noci": 160
+    "3 noci": 235
+    "4 noci": 305
+    "5 nocí": 370
+
+  trojlôžková:
+    "2 noci": 210
+    "3 noci": 305
+    "4 noci": 395
+    "5 nocí": 480
+
+  štvorldžková:
+    "2 noci": 260
+    "3 noci": 375
+    "4 noci": 490
+    "5 nocí": 595
+
+# ─── INCLUDED IN PRICE ──────────────────────────────────────
+included:
+  - "Raňajky"
+  - "Wi-Fi pripojenie"
+  - "Parkovanie"
+  - "Prístup do detského ihriska"
+
+# ─── CHILD POLICY ───────────────────────────────────────────
+child_policy:
+  under_3_free: true          # deti do 3 rokov zdarma (bez lôžka)
+  age_3_to_12_discount: 50    # percent discount
+  note_sk: "Deti od 3 do 12 rokov majú 50 % zľavu. Deti do 3 rokov bez nároku na lôžko sú zdarma."
+
+# ─── SEASONAL / SPECIAL NOTES ───────────────────────────────
+# Add anything the AI should mention (active promotions, closures, events)
+special_notes: ""
+# Example: "V júli a auguste je minimálny pobyt 3 noci."
+
+# ─── AVAILABILITY CALENDAR ──────────────────────────────────
+# You can block out specific date ranges here.
+# Format: YYYY-MM-DD
+blocked_periods: []
+# Example:
+# blocked_periods:
+#   - { from: "2026-07-15", to: "2026-07-20", reason: "plne obsadené" }
+#   - { from: "2026-12-24", to: "2026-12-26", reason: "vianočný balík" }
+
+# ─── RESPONSE LANGUAGE RULES ────────────────────────────────
+language_rules:
+  default: "sk"          # respond in Slovak by default
+  detect_from_inquiry: true   # switch language if guest writes in EN/DE/HU/PL
